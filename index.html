@@ -101,13 +101,30 @@
   .doc .kv { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.02em; color: #8A8E90; background: #161717; border-radius: 5px; padding: 2px 7px; margin-right: 7px; vertical-align: 0.08em; }
   .hint { margin-top: 40px; font-size: 13px; color: #3B3D3D; }
 
-  /* Edit-in-place: the raw markdown in the same measure the preview uses —
-     the editor IS the document, iA style. Mono, calm, no chrome. */
-  .doc-tools { max-width: calc(74ch + 56px); margin: 0 auto 14px; padding-left: 56px; display: flex; gap: 8px; }
+  /* Edit-in-place. Doc tabs ARE the editor, iA style: one plain-text layer
+     you can always click into and type, with markdown styled live — a
+     transparent textarea over a highlighted mirror of the same text. Mono
+     (duospace spirit) so weight changes never shift the overlay. */
+  .doc-tools { max-width: calc(74ch + 56px); margin: 0 auto 6px; padding-left: 56px; display: flex; gap: 8px; align-items: baseline; }
   .doc-tools button, .lb-edit { font: 13px var(--sans); color: #969A9C; background: #161717; border: 0; border-radius: 999px; padding: 5px 13px; cursor: pointer; }
   .doc-tools button:hover, .lb-edit:hover { color: #DEDEDE; }
   .doc-tools button.primary { color: #050505; background: #DEDEDE; }
   .doc-tools button.primary:hover { background: #fff; }
+  .savestate { margin-left: auto; font-size: 12.5px; color: #3B3D3D; }
+  .ed { position: relative; max-width: calc(74ch + 56px); margin: 0 auto; padding-left: 56px; }
+  .ed pre.ed-hl, .ed textarea.ed-ta {
+    font: 14px/1.85 var(--mono); white-space: pre-wrap; word-wrap: break-word;
+    margin: 0; padding: 6px 0 40vh; width: 100%; letter-spacing: 0; }
+  .ed pre.ed-hl { color: #B9BDBF; }
+  .ed textarea.ed-ta { position: absolute; inset: 0 0 0 56px; height: 100%; width: calc(100% - 56px);
+    background: transparent; color: transparent; caret-color: #DEDEDE; border: 0; outline: none; resize: none; overflow: hidden; }
+  .hl-mark { color: #4A4D4D; }
+  .hl-h { color: #EDEDED; font-weight: 600; }
+  .hl-b { color: #EDEDED; font-weight: 600; }
+  .hl-code { color: #A9ADAF; background: #141515; border-radius: 3px; }
+  .hl-q { color: #9DA1A3; }
+  .hl-url { color: #4A4D4D; }
+  .hl-link { color: #DEDEDE; }
   .mdedit { display: block; width: 100%; max-width: calc(74ch + 56px); margin: 0 auto; min-height: 62vh; background: #0A0B0B; color: #C9CDCF; font: 13.5px/1.75 var(--mono); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 20px 24px; outline: none; resize: vertical; }
   .mdedit:focus { border-color: rgba(255,255,255,0.22); }
   .lb-edit { position: absolute; top: 18px; right: 58px; }
@@ -169,7 +186,7 @@ function renderTabs() {
     `<button class="${t === tab ? 'on' : ''}" onclick="setTab('${t}')">${deshout(t.replace('.md',''))}</button>`).join('')
   document.getElementById('dirty').textContent = state.dirty ? 'uncommitted changes' : ''
 }
-function setTab(t) { tab = t; renderTabs(); render() }
+async function setTab(t) { if (saveTimer) await flushSave(); tab = t; renderTabs(); render() }
 
 function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;') }
 
@@ -260,12 +277,76 @@ function md(src) {
   return out.join('\n')
 }
 
-let docSrc = ''
+// ── The live editor: one text layer, always editable, styled in place. ──
+// Highlighting must be CHARACTER-PRESERVING — spans only wrap, never add or
+// remove text — so the transparent textarea and the painted mirror stay in
+// perfect register.
+function hlInline(s) {
+  return s
+    .replace(/`[^`]+`/g, (m) => '<span class="hl-code">' + m + '</span>')
+    .replace(/\*\*([^*]+)\*\*/g, '<span class="hl-mark">**</span><span class="hl-b">$1</span><span class="hl-mark">**</span>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<span class="hl-mark">[</span><span class="hl-link">$1</span><span class="hl-mark">](</span><span class="hl-url">$2</span><span class="hl-mark">)</span>')
+}
+function hl(src) {
+  let inFence = false
+  return src.split('\n').map((raw) => {
+    const line = esc(raw)
+    if (/^```/.test(raw)) { inFence = !inFence; return '<span class="hl-mark">' + line + '</span>' }
+    if (inFence) return '<span class="hl-code">' + line + '</span>'
+    let m
+    if ((m = line.match(/^(#{1,6} )(.*)$/))) return '<span class="hl-mark">' + m[1] + '</span><span class="hl-h">' + hlInline(m[2]) + '</span>'
+    if ((m = line.match(/^(&gt; ?|> ?)(.*)$/))) return '<span class="hl-mark">' + m[1] + '</span><span class="hl-q">' + hlInline(m[2]) + '</span>'
+    if ((m = line.match(/^(\s*[-*] |\s*\d+\. )(.*)$/))) return '<span class="hl-mark">' + m[1] + '</span>' + hlInline(m[2])
+    if (/^(---|\*\*\*)\s*$/.test(raw)) return '<span class="hl-mark">' + line + '</span>'
+    return hlInline(line)
+  }).join('\n')
+}
+
+let docSrc = '', saveTimer = null, savedState = 'saved'
+function setSaved(s) {
+  savedState = s
+  const el = document.getElementById('savestate')
+  if (el) el.textContent = s === 'saved' ? 'saved' : s === 'saving' ? 'saving…' : s
+}
+function paint() {
+  const ta = document.getElementById('edta'), pre = document.getElementById('edhl')
+  if (!ta || !pre) return
+  // Trailing newline keeps the mirror's height honest while the caret sits
+  // on a fresh last line.
+  pre.innerHTML = hl(ta.value) + '\n'
+}
+async function flushSave() {
+  clearTimeout(saveTimer); saveTimer = null
+  const ta = document.getElementById('edta')
+  if (!ta || ta.value === docSrc) { setSaved('saved'); return }
+  setSaved('saving')
+  const r = await fetch('/api/doc', { method: 'POST', body: JSON.stringify({ name: tab, content: ta.value }) })
+  if (!r.ok) { setSaved('save failed'); return }
+  docSrc = ta.value
+  setSaved('saved')
+  if (tab === state.backlog) state = await (await fetch('/api/board')).json()
+  renderTabs()
+}
 async function render() {
   const view = document.getElementById('view')
   if (tab !== 'Board') {
     docSrc = await (await fetch('/api/doc?name=' + encodeURIComponent(tab))).text()
-    view.innerHTML = '<div class="doc-tools"><button onclick="editDoc()">Edit</button></div><div class="doc">' + md(docSrc) + '</div>'
+    view.innerHTML = '<div class="doc-tools"><span class="savestate" id="savestate">saved</span></div>'
+      + '<div class="ed"><pre class="ed-hl" id="edhl" aria-hidden="true"></pre>'
+      + '<textarea class="ed-ta" id="edta" spellcheck="false" aria-label="' + esc(tab) + '"></textarea></div>'
+    const ta = document.getElementById('edta')
+    ta.value = docSrc
+    paint()
+    ta.addEventListener('input', () => {
+      paint()
+      setSaved('editing')
+      clearTimeout(saveTimer)
+      saveTimer = setTimeout(flushSave, 900)
+    })
+    ta.addEventListener('blur', flushSave)
+    ta.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); flushSave() }
+    })
     return
   }
   const pins = state.pinned.map(p =>
@@ -282,30 +363,6 @@ async function render() {
   }).join('')
   view.innerHTML = (pins ? `<div class="pins">${pins}</div>` : '') + `<div class="lanes">${lanes}</div>`
   wireDnd()
-}
-
-// Edit a doc tab in place: the raw markdown in a plain textarea, saved back
-// to the same file git owns. Esc cancels, Cmd/Ctrl+S saves.
-function editDoc() {
-  const view = document.getElementById('view')
-  view.innerHTML = '<div class="doc-tools"><button class="primary" onclick="saveDoc()">Save</button><button onclick="render()">Cancel</button></div>'
-  const ta = document.createElement('textarea')
-  ta.className = 'mdedit'
-  ta.value = docSrc
-  ta.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); render() }
-    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveDoc() }
-  })
-  view.appendChild(ta)
-  ta.focus()
-}
-async function saveDoc() {
-  const ta = document.querySelector('.mdedit')
-  if (!ta) return
-  const r = await fetch('/api/doc', { method: 'POST', body: JSON.stringify({ name: tab, content: ta.value }) })
-  if (!r.ok) { alert('save failed: ' + ((await r.json()).error || r.status)); return }
-  if (tab === state.backlog) await load()
-  render()
 }
 
 // Chip values: first token (drop parentheticals), hidden when tbd/none.
