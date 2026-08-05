@@ -56,32 +56,43 @@
      quote bars carry the grammar; content carries the brightness). Strictly
      monochrome — hierarchy is brightness, never hue (DESIGN.md). */
   ::selection { background: #DEDEDE; color: #050505; }
-  .doc { max-width: 74ch; margin: 0 auto; font-size: 16px; line-height: 1.7; color: #B9BDBF; }
-  .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 400; color: #DEDEDE; letter-spacing: -0.015em; text-wrap: balance; }
-  .doc h1 { font-size: 34px; margin: 16px 0 18px; line-height: 1.15; }
-  .doc h2 { font-size: 22px; margin: 44px 0 12px; }
-  .doc h3, .doc h4 { font-size: 17px; margin: 28px 0 8px; }
-  .doc h1::before { content: '# '; }
-  .doc h2::before { content: '## '; }
-  .doc h3::before { content: '### '; }
-  .doc h4::before { content: '#### '; }
+  /* Marks hang OUTDENTED in a left gutter (the 56px padding) so every line
+     of text — headings, paragraphs, list items, quotes — shares one clean
+     vertical edge. iA Writer's trick, monochrome. */
+  .doc { max-width: calc(74ch + 56px); margin: 0 auto; padding-left: 56px; font-size: 16px; line-height: 1.7; color: #B9BDBF; }
+  /* iA's heading rule: headings do not shrink by level — every heading is
+     body-size and semibold, and the HANGING MARKS carry the level. Size
+     ramps are a website affectation; in a working document the text edge
+     and the gutter tell you where you are. */
+  .doc h1, .doc h2, .doc h3, .doc h4 { position: relative; font-size: 1em; font-weight: 600; color: #EDEDED; letter-spacing: -0.005em; text-wrap: balance; }
+  .doc h1 { margin: 16px 0 16px; }
+  .doc h2 { margin: 40px 0 10px; }
+  .doc h3, .doc h4 { margin: 28px 0 8px; }
+  .doc h1::before { content: '#'; }
+  .doc h2::before { content: '##'; }
+  .doc h3::before { content: '###'; }
+  .doc h4::before { content: '####'; }
   .doc h1::before, .doc h2::before, .doc h3::before, .doc h4::before {
-    color: #3B3D3D; font-family: var(--mono); font-size: 0.7em; letter-spacing: 0; vertical-align: 0.12em; }
+    position: absolute; right: 100%; margin-right: 12px; top: 0.24em;
+    color: #3B3D3D; font-family: var(--mono); font-size: 0.8em; font-weight: 400; line-height: 1.4; letter-spacing: 0; }
   .doc p { margin: 0 0 14px; text-wrap: pretty; }
-  .doc ul, .doc ol { margin: 0 0 14px; padding-left: 26px; }
-  .doc ul { list-style: none; }
+  .doc ul, .doc ol { margin: 0 0 14px; padding-left: 0; list-style: none; }
   .doc li { margin: 5px 0; position: relative; }
-  .doc ul > li::before { content: '–'; position: absolute; left: -20px; color: #5A5E60; }
-  .doc ol > li::marker { color: #5A5E60; font-feature-settings: 'pnum' 1; }
+  .doc ul > li::before { content: '–'; position: absolute; right: 100%; margin-right: 12px; color: #5A5E60; }
+  .doc ol { counter-reset: li; }
+  .doc ol > li { counter-increment: li; }
+  .doc ol > li::before { content: counter(li) '.'; position: absolute; right: 100%; margin-right: 12px; color: #5A5E60; font-feature-settings: 'pnum' 1; }
   .doc strong { font-weight: 400; color: #EDEDED; }
   .doc em { font-style: normal; color: #EDEDED; }
   .doc code { font-family: var(--mono); font-size: 0.82em; background: #141515; border-radius: 4px; padding: 1.5px 6px; color: #D3D7D9; }
-  .doc pre.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.65; background: #0A0B0B; border-left: 2px solid #232525; padding: 14px 18px; margin: 0 0 16px; overflow-x: auto; white-space: pre; color: #A9ADAF; }
+  /* Code blocks and quote bars pull their chrome into the gutter too —
+     the text inside stays on the shared alignment edge. */
+  .doc pre.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.65; background: #0A0B0B; border-left: 2px solid #232525; padding: 14px 18px 14px 16px; margin: 0 0 16px -18px; overflow-x: auto; white-space: pre; color: #A9ADAF; }
   .doc pre.code code { background: none; padding: 0; font-size: inherit; }
   .doc a { color: #DEDEDE; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #4A4D4D; transition: text-decoration-color .15s ease; }
   .doc a:hover { text-decoration-color: #DEDEDE; }
   .doc hr { border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 32px 0; }
-  .doc blockquote { border-left: 2px solid #2C2E2E; margin: 0 0 14px; padding: 2px 0 2px 16px; color: #9DA1A3; }
+  .doc blockquote { border-left: 2px solid #2C2E2E; margin: 0 0 14px -18px; padding: 2px 0 2px 16px; color: #9DA1A3; }
   .doc table { border-collapse: collapse; margin: 0 0 16px; font-size: 13.5px; }
   .doc th, .doc td { text-align: left; padding: 7px 16px 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
   .doc th { color: #969A9C; font-weight: 400; }
@@ -89,6 +100,18 @@
      the label becomes a small mono tag, the value keeps the reading voice. */
   .doc .kv { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.02em; color: #8A8E90; background: #161717; border-radius: 5px; padding: 2px 7px; margin-right: 7px; vertical-align: 0.08em; }
   .hint { margin-top: 40px; font-size: 13px; color: #3B3D3D; }
+
+  /* Edit-in-place: the raw markdown in the same measure the preview uses —
+     the editor IS the document, iA style. Mono, calm, no chrome. */
+  .doc-tools { max-width: calc(74ch + 56px); margin: 0 auto 14px; padding-left: 56px; display: flex; gap: 8px; }
+  .doc-tools button, .lb-edit { font: 13px var(--sans); color: #969A9C; background: #161717; border: 0; border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+  .doc-tools button:hover, .lb-edit:hover { color: #DEDEDE; }
+  .doc-tools button.primary { color: #050505; background: #DEDEDE; }
+  .doc-tools button.primary:hover { background: #fff; }
+  .mdedit { display: block; width: 100%; max-width: calc(74ch + 56px); margin: 0 auto; min-height: 62vh; background: #0A0B0B; color: #C9CDCF; font: 13.5px/1.75 var(--mono); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 20px 24px; outline: none; resize: vertical; }
+  .mdedit:focus { border-color: rgba(255,255,255,0.22); }
+  .lb-edit { position: absolute; top: 18px; right: 58px; }
+  .lb-panel .mdedit { min-height: 40vh; font-size: 13px; }
 
   .lb-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: flex-start; justify-content: center; padding: 8vh 24px 24px; z-index: 100; overflow-y: auto; }
   .lb-backdrop.open { display: flex; }
@@ -116,6 +139,7 @@
 </div>
 <div class="lb-backdrop" id="lb" onclick="if (event.target === this) closeCard()">
   <div class="lb-panel">
+    <button type="button" class="lb-edit" id="lb-editbtn" onclick="editCard()">Edit</button>
     <button type="button" class="lb-close" onclick="closeCard()" aria-label="Close">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -236,11 +260,12 @@ function md(src) {
   return out.join('\n')
 }
 
+let docSrc = ''
 async function render() {
   const view = document.getElementById('view')
   if (tab !== 'Board') {
-    const src = await (await fetch('/api/doc?name=' + encodeURIComponent(tab))).text()
-    view.innerHTML = '<div class="doc">' + md(src) + '</div>'
+    docSrc = await (await fetch('/api/doc?name=' + encodeURIComponent(tab))).text()
+    view.innerHTML = '<div class="doc-tools"><button onclick="editDoc()">Edit</button></div><div class="doc">' + md(docSrc) + '</div>'
     return
   }
   const pins = state.pinned.map(p =>
@@ -257,6 +282,30 @@ async function render() {
   }).join('')
   view.innerHTML = (pins ? `<div class="pins">${pins}</div>` : '') + `<div class="lanes">${lanes}</div>`
   wireDnd()
+}
+
+// Edit a doc tab in place: the raw markdown in a plain textarea, saved back
+// to the same file git owns. Esc cancels, Cmd/Ctrl+S saves.
+function editDoc() {
+  const view = document.getElementById('view')
+  view.innerHTML = '<div class="doc-tools"><button class="primary" onclick="saveDoc()">Save</button><button onclick="render()">Cancel</button></div>'
+  const ta = document.createElement('textarea')
+  ta.className = 'mdedit'
+  ta.value = docSrc
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); render() }
+    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveDoc() }
+  })
+  view.appendChild(ta)
+  ta.focus()
+}
+async function saveDoc() {
+  const ta = document.querySelector('.mdedit')
+  if (!ta) return
+  const r = await fetch('/api/doc', { method: 'POST', body: JSON.stringify({ name: tab, content: ta.value }) })
+  if (!r.ok) { alert('save failed: ' + ((await r.json()).error || r.status)); return }
+  if (tab === state.backlog) await load()
+  render()
 }
 
 // Chip values: first token (drop parentheticals), hidden when tbd/none.
@@ -283,6 +332,7 @@ function openCard(id) {
   if (dragged) { dragged = false; return }
   const item = state.items.find(i => i.id === id)
   if (!item) return
+  openId = id
   document.getElementById('lb-id').textContent = item.id
   document.getElementById('lb-title').innerHTML = inline(deshout(item.title))
   document.getElementById('lb-lane').textContent = (item.done ? 'Shipped · filed in ' : '') + item.lane
@@ -290,7 +340,40 @@ function openCard(id) {
   document.getElementById('lb').classList.add('open')
 }
 function closeCard() { document.getElementById('lb').classList.remove('open') }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCard() })
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('.lb-panel .mdedit')) closeCard() })
+
+// Edit a card's body in the lightbox — the heading stays the board's job,
+// the block below it is yours. Saved straight into BACKLOG.md.
+let openId = null
+function editCard() {
+  const item = state.items.find(i => i.id === openId)
+  if (!item) return
+  const body = document.getElementById('lb-body')
+  body.innerHTML = ''
+  const ta = document.createElement('textarea')
+  ta.className = 'mdedit'
+  ta.value = item.body || ''
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); openCard(openId) }
+    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveCard() }
+  })
+  const tools = document.createElement('div')
+  tools.className = 'doc-tools'
+  tools.style.padding = '12px 0 0'
+  tools.style.margin = '0'
+  tools.innerHTML = '<button class="primary" onclick="saveCard()">Save</button><button onclick="openCard(openId)">Cancel</button>'
+  body.appendChild(ta)
+  body.appendChild(tools)
+  ta.focus()
+}
+async function saveCard() {
+  const ta = document.querySelector('.lb-panel .mdedit')
+  if (!ta) return
+  const r = await fetch('/api/card', { method: 'POST', body: JSON.stringify({ id: openId, body: ta.value }) })
+  if (!r.ok) { alert('save failed: ' + ((await r.json()).error || r.status)); return }
+  await load()
+  openCard(openId)
+}
 
 function wireDnd() {
   document.querySelectorAll('.card[draggable="true"]').forEach(c => {

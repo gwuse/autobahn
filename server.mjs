@@ -163,11 +163,41 @@ createServer(async (req, res) => {
         dirty: await gitDirty(),
       })
     }
-    if (url.pathname === '/api/doc') {
+    if (url.pathname === '/api/doc' && req.method !== 'POST') {
       const name = url.searchParams.get('name')
       const docs = await listDocs()
       if (!docs.includes(name) && name !== config.backlog) return send(res, 400, { error: 'unknown doc' })
       return send(res, 200, await readFile(path.join(ROOT, name), 'utf8'), 'text/plain; charset=utf-8')
+    }
+    // Edit-in-place: the browser is a thin pen over the same files git owns.
+    // Only names the board already serves are writable — no path invention.
+    if (url.pathname === '/api/doc' && req.method === 'POST') {
+      let body = ''
+      for await (const c of req) body += c
+      const { name, content } = JSON.parse(body)
+      const docs = await listDocs()
+      if (!docs.includes(name) && name !== config.backlog) return send(res, 400, { error: 'unknown doc' })
+      if (typeof content !== 'string') return send(res, 400, { error: 'content required' })
+      await writeFile(path.join(ROOT, name), content)
+      return send(res, 200, { ok: true })
+    }
+    // Replace one card's body (heading line stays; the next ## bounds it).
+    if (url.pathname === '/api/card' && req.method === 'POST') {
+      let body = ''
+      for await (const c of req) body += c
+      const { id, body: cardBody } = JSON.parse(body)
+      if (typeof cardBody !== 'string') return send(res, 400, { error: 'body required' })
+      const md = await readFile(BACKLOG, 'utf8')
+      const lines = md.split('\n')
+      const heads = []
+      lines.forEach((l, i) => { if (/^## /.test(l)) heads.push({ i, text: l.slice(3).trim() }) })
+      const idx = heads.findIndex((h) => h.text.startsWith(id + ' ·'))
+      if (idx === -1) return send(res, 404, { error: 'card not found' })
+      const start = heads[idx].i + 1
+      const end = idx + 1 < heads.length ? heads[idx + 1].i : lines.length
+      const out = [...lines.slice(0, start), ...cardBody.replace(/\s+$/, '').split('\n'), '', ...lines.slice(end)]
+      await writeFile(BACKLOG, out.join('\n'))
+      return send(res, 200, { ok: true })
     }
     if (url.pathname === '/api/move' && req.method === 'POST') {
       let body = ''
