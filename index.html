@@ -51,24 +51,43 @@
   .newcard { margin-left: auto; font: 13.5px var(--sans); color: #050505; background: #DEDEDE; border: 0; border-radius: 999px; padding: 7px 15px; cursor: pointer; }
   .newcard:hover { background: #fff; }
 
-  .doc { max-width: 920px; font-size: 15px; line-height: 1.65; color: #C9CDCF; }
-  .doc h1 { font-size: 36px; font-weight: 400; letter-spacing: -0.015em; color: #DEDEDE; margin: 8px 0 14px; }
-  .doc h2 { font-size: 24px; font-weight: 400; color: #DEDEDE; margin: 30px 0 10px; }
-  .doc h3, .doc h4 { font-size: 17px; font-weight: 400; color: #DEDEDE; margin: 22px 0 8px; }
-  .doc p { margin: 0 0 12px; text-wrap: pretty; }
-  .doc ul, .doc ol { margin: 0 0 12px; padding-left: 22px; }
-  .doc li { margin: 3px 0; }
-  .doc strong { font-weight: 400; color: #DEDEDE; }
-  .doc em { font-style: normal; color: #DEDEDE; }
-  .doc code { font-family: var(--mono); font-size: 12.5px; background: #111212; border-radius: 4px; padding: 1.5px 6px; color: #C9CDCF; }
-  .doc pre.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.6; background: #0A0B0B; padding: 14px 16px; margin: 0 0 14px; overflow-x: auto; white-space: pre; color: #A9ADAF; }
-  .doc pre.code code { background: none; padding: 0; }
-  .doc a { color: #DEDEDE; text-decoration: underline; text-underline-offset: 2px; }
-  .doc hr { border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 24px 0; }
-  .doc blockquote { border-left: 2px solid #3B3D3D; margin: 0 0 12px; padding: 2px 0 2px 14px; color: #969A9C; }
-  .doc table { border-collapse: collapse; margin: 0 0 14px; font-size: 13.5px; }
-  .doc th, .doc td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+  /* The reading view. iA-Writer-shaped: a centered measure, calm rhythm,
+     structural marks rendered but DIMMED (the # prefixes, list dashes,
+     quote bars carry the grammar; content carries the brightness). Strictly
+     monochrome — hierarchy is brightness, never hue (DESIGN.md). */
+  ::selection { background: #DEDEDE; color: #050505; }
+  .doc { max-width: 74ch; margin: 0 auto; font-size: 16px; line-height: 1.7; color: #B9BDBF; }
+  .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 400; color: #DEDEDE; letter-spacing: -0.015em; text-wrap: balance; }
+  .doc h1 { font-size: 34px; margin: 16px 0 18px; line-height: 1.15; }
+  .doc h2 { font-size: 22px; margin: 44px 0 12px; }
+  .doc h3, .doc h4 { font-size: 17px; margin: 28px 0 8px; }
+  .doc h1::before { content: '# '; }
+  .doc h2::before { content: '## '; }
+  .doc h3::before { content: '### '; }
+  .doc h4::before { content: '#### '; }
+  .doc h1::before, .doc h2::before, .doc h3::before, .doc h4::before {
+    color: #3B3D3D; font-family: var(--mono); font-size: 0.7em; letter-spacing: 0; vertical-align: 0.12em; }
+  .doc p { margin: 0 0 14px; text-wrap: pretty; }
+  .doc ul, .doc ol { margin: 0 0 14px; padding-left: 26px; }
+  .doc ul { list-style: none; }
+  .doc li { margin: 5px 0; position: relative; }
+  .doc ul > li::before { content: '–'; position: absolute; left: -20px; color: #5A5E60; }
+  .doc ol > li::marker { color: #5A5E60; font-feature-settings: 'pnum' 1; }
+  .doc strong { font-weight: 400; color: #EDEDED; }
+  .doc em { font-style: normal; color: #EDEDED; }
+  .doc code { font-family: var(--mono); font-size: 0.82em; background: #141515; border-radius: 4px; padding: 1.5px 6px; color: #D3D7D9; }
+  .doc pre.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.65; background: #0A0B0B; border-left: 2px solid #232525; padding: 14px 18px; margin: 0 0 16px; overflow-x: auto; white-space: pre; color: #A9ADAF; }
+  .doc pre.code code { background: none; padding: 0; font-size: inherit; }
+  .doc a { color: #DEDEDE; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #4A4D4D; transition: text-decoration-color .15s ease; }
+  .doc a:hover { text-decoration-color: #DEDEDE; }
+  .doc hr { border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 32px 0; }
+  .doc blockquote { border-left: 2px solid #2C2E2E; margin: 0 0 14px; padding: 2px 0 2px 16px; color: #9DA1A3; }
+  .doc table { border-collapse: collapse; margin: 0 0 16px; font-size: 13.5px; }
+  .doc th, .doc td { text-align: left; padding: 7px 16px 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
   .doc th { color: #969A9C; font-weight: 400; }
+  /* The card grammar's "- **Label:** value" rows read as key-value pairs:
+     the label becomes a small mono tag, the value keeps the reading voice. */
+  .doc .kv { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.02em; color: #8A8E90; background: #161717; border-radius: 5px; padding: 2px 7px; margin-right: 7px; vertical-align: 0.08em; }
   .hint { margin-top: 40px; font-size: 13px; color: #3B3D3D; }
 
   .lb-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: flex-start; justify-content: center; padding: 8vh 24px 24px; z-index: 100; overflow-y: auto; }
@@ -158,6 +177,14 @@ function inline(s) {
     .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
 }
+// "- **Label:** value" (and "**Label: VALUE**") rows are the card grammar's
+// key-value pairs — surface the label as a small tag so bodies scan as a
+// spec sheet, not a wall of bold.
+function kvify(h) {
+  return h
+    .replace(/^<strong>([^<:]{1,28}):<\/strong>\s*/, '<span class="kv">$1</span>')
+    .replace(/^<strong>([^<:]{1,28}):\s*([^<]+)<\/strong>/, '<span class="kv">$1</span><strong>$2</strong>')
+}
 function md(src) {
   const out = []
   const lines = src.split('\n')
@@ -187,7 +214,7 @@ function md(src) {
     let m
     if ((m = t.match(/^(#{1,4}) (.*)$/))) { closeList(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`) }
     else if (/^(---|\*\*\*)\s*$/.test(t)) { closeList(); out.push('<hr/>') }
-    else if ((m = t.match(/^\s*[-*] (.*)$/))) { if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul' } out.push('<li>' + inline(deshout(absorb(m[1]))) + '</li>') }
+    else if ((m = t.match(/^\s*[-*] (.*)$/))) { if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul' } out.push('<li>' + kvify(inline(deshout(absorb(m[1])))) + '</li>') }
     else if ((m = t.match(/^\s*\d+\. (.*)$/))) { if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol' } out.push('<li>' + inline(deshout(absorb(m[1]))) + '</li>') }
     else if ((m = t.match(/^> ?(.*)$/))) { closeList(); out.push('<blockquote>' + inline(m[1]) + '</blockquote>') }
     else if (/^\|/.test(t)) { // table run
