@@ -1,0 +1,18 @@
+{
+  "name": "autobahn",
+  "version": "1.1.0",
+  "description": "A kanban board that lives in your markdown. Zero dependencies.",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": {
+    "autobahn": "server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs example",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
